@@ -32,4 +32,7 @@ fastify.server.on('upgrade', (req, socket, head) => {
   }
 });
 
-await fastify.listen({ port: 8080, host: '127.0.0.1' });
+const port = Number(process.env.PORT) || 8080;
+const host = process.env.HOST || '0.0.0.0';
+
+await fastify.listen({ port, host });
