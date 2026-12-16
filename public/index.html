@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DarkProxy</title>
+    <link id="app-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000'/%3E%3Cpath d='M18 14h13c13 0 21 7 21 18S44 50 31 50H18zm11 28c8 0 12-3 12-10s-4-10-12-10h-2v20z' fill='%23d97757'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #000;
+        --surface: #050505;
+        --surface-raised: #0c0c0c;
+        --surface-hover: #151515;
+        --line: #202020;
+        --line-strong: #303030;
+        --text: #f3f0eb;
+        --muted: #a7a19a;
+        --subtle: #89837c;
+        --accent: #d97757;
+        --accent-hover: #e88767;
+        --focus: #e6aa73;
+        --field: #080808;
+        --status: #050505;
+        --disabled-text: #77716a;
+        --disabled-line: #343230;
+        --line-hover: #71685f;
+        --selected: #30251f;
+        --selected-line: #704b3a;
+        --pinned: #211e1a;
+        --pinned-line: #514235;
+      }
+
+      :root[data-theme="graphite"] {
+        --page: #111;
+        --surface: #181818;
+        --surface-raised: #222;
+        --surface-hover: #2c2c2c;
+        --line: #383838;
+        --line-strong: #505050;
+        --muted: #b0aaa3;
+        --subtle: #908a83;
+        --field: #171717;
+        --status: #141414;
+        --line-hover: #777;
+        --selected: #292421;
+        --selected-line: #644d40;
+        --pinned: #211f1d;
+        --pinned-line: #51483f;
+      }
+
+      :root[data-theme="warm"] {
+        --page: #120e0b;
+        --surface: #1b1511;
+        --surface-raised: #28201a;
+        --surface-hover: #352a22;
+        --line: #3a2f27;
+        --line-strong: #57463a;
+        --muted: #b9aaa0;
+        --subtle: #99887b;
+        --accent: #d98a50;
+        --accent-hover: #e49a60;
+        --focus: #edb16f;
+        --field: #17100c;
+        --status: #16100c;
+        --line-hover: #80634d;
+        --selected: #302117;
+        --selected-line: #805536;
+        --pinned: #241a13;
+        --pinned-line: #60442d;
+      }
+
+      * { box-sizing: border-box; }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        font-family: system-ui, sans-serif;
+        background: var(--page);
+        color: var(--text);
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand-name {
+        flex: 0 0 auto;
+        margin: 0 5px 0 2px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+      }
+
+      #settings-btn {
+        width: 100%;
+        text-align: left;
+      }
+
+      .icon-button {
+        display: grid;
+        flex: 0 0 32px;
+        place-items: center;
+        width: 32px;
+        padding: 0 !important;
+      }
+
+      .icon-button svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+
+      #bookmark-btn.saved svg {
+        fill: currentColor;
+      }
+
+      .app-menu {
+        position: relative;
+        flex: 0 0 auto;
+      }
+
+      .menu-panel {
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 150px;
+        padding: 4px;
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        box-shadow: 0 8px 22px rgb(0 0 0 / 55%);
+      }
+
+      .menu-panel[hidden] {
+        display: none;
+      }
+
+      .menu-panel button {
+        min-height: 32px;
+        padding: 0 9px;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+
+      .bar button {
+        min-height: 32px;
+        padding: 0 10px;
+        background: var(--surface-raised);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+      }
+
+      .bar button:hover:not(:disabled) {
+        background: var(--surface-hover);
+        border-color: var(--line-hover);
+      }
+
+      .bar button:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      .bar button:disabled {
+        color: var(--disabled-text);
+        border-color: var(--disabled-line);
+        cursor: not-allowed;
+      }
+
+      .bar .icon-button:disabled {
+        opacity: 0.55;
+      }
+
+      .bar button:focus-visible,
+      .bar input {
+        outline: none;
+      }
+
+      .bar button:focus-visible,
+      .bar input:focus-visible {
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgb(230 170 115 / 18%);
+      }
+
+      #nav-form {
+        display: flex;
+        flex: 1;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+      }
+
+      .bar input {
+        flex: 1;
+        min-width: 0;
+        min-height: 32px;
+        padding: 0 10px;
+        background: var(--field);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
+
+      .bar input::placeholder {
+        color: #89837c;
+      }
+
+      #nav-form button[type="submit"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #17110e;
+        font-weight: 650;
+      }
+
+      #nav-form button[type="submit"]:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .status {
+        flex: 0 0 auto;
+        min-height: 26px;
+        padding: 5px 12px;
+        overflow: hidden;
+        background: var(--status);
+        color: var(--muted);
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+
+      .sidebar {
+        display: flex;
+        flex: 0 0 190px;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+      }
+
+      .sidebar-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 34px;
+        padding: 0 9px 0 11px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .sidebar-heading button,
+      .tab-close,
+      .bookmark-pin {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid transparent;
+        border-radius: 5px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .sidebar-heading button:hover,
+      .tab-close:hover,
+      .bookmark-pin:hover {
+        background: var(--surface-hover);
+        color: var(--text);
+        border-color: var(--line);
+      }
+
+      .tab-list,
+      .bookmark-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: auto;
+        padding: 0 5px 6px;
+      }
+
+      .tab-item,
+      .bookmark-item {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        min-height: 30px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+      }
+
+      .tab-item.active {
+        background: var(--selected);
+        border-color: var(--selected-line);
+      }
+
+      .tab-select,
+      .bookmark-open {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 7px;
+        overflow: hidden;
+        background: transparent;
+        color: var(--text);
+        border: 0;
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .tab-select:hover,
+      .bookmark-open:hover {
+        color: var(--accent-hover);
+      }
+
+      .tab-close {
+        flex: 0 0 24px;
+        margin-right: 2px;
+      }
+
+      .sidebar-divider {
+        height: 1px;
+        margin: 3px 10px 6px;
+        background: var(--line);
+      }
+
+      .bookmarks-heading {
+        flex: 0 0 auto;
+      }
+
+      .bookmark-item.pinned {
+        background: var(--pinned);
+        border-color: var(--pinned-line);
+      }
+
+      .bookmark-pin {
+        flex: 0 0 24px;
+        margin-right: 2px;
+        font-size: 13px;
+      }
+
+      .bookmark-item.pinned .bookmark-pin {
+        color: var(--focus);
+      }
+
+      .bookmark-empty {
+        padding: 5px 8px 8px;
+        color: var(--subtle);
+        font-size: 11px;
+      }
+
+      .page-frame {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        padding: 7px;
+        background: #000;
+      }
+
+      iframe {
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        background: #fff;
+      }
+
+      iframe[hidden] {
+        display: none;
+      }
+
+      .home-page {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        background: #000;
+      }
+
+      .home-page[hidden] {
+        display: none;
+      }
+
+      .home-content {
+        width: min(100% - 32px, 520px);
+        padding: 28px 0;
+      }
+
+      .home-content h1 {
+        margin: 0 0 20px;
+        color: var(--text);
+        font-size: clamp(30px, 5vw, 44px);
+        font-weight: 650;
+        letter-spacing: -0.04em;
+        text-align: center;
+      }
+
+      #home-search-form {
+        display: flex;
+        gap: 7px;
+        width: 100%;
+      }
+
+      #home-search-form input {
+        flex: 1;
+        min-width: 0;
+        min-height: 40px;
+        padding: 0 12px;
+        background: var(--field);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+      }
+
+      #home-search-form input:focus-visible {
+        outline: none;
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgb(230 170 115 / 18%);
+      }
+
+      #home-search-form button {
+        min-height: 40px;
+        padding: 0 14px;
+        background: var(--accent);
+        color: #17110e;
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      #home-search-form button:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .home-bookmarks {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 20px;
+      }
+
+      .home-bookmarks:empty {
+        display: none;
+      }
+
+      .home-bookmark {
+        max-width: 180px;
+        padding: 7px 10px;
+        overflow: hidden;
+        background: var(--field);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 5px;
+        font: inherit;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .home-bookmark:hover {
+        background: var(--surface-hover);
+        border-color: var(--line-hover);
+      }
+
+      .settings-page {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        background: var(--page);
+      }
+
+      .settings-page[hidden] {
+        display: none;
+      }
+
+      .settings-content {
+        width: min(100% - 32px, 620px);
+        margin: 0 auto;
+        padding: 28px 0;
+      }
+
+      .settings-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .settings-title h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 650;
+      }
+
+      .settings-title button {
+        min-height: 30px;
+        padding: 0 10px;
+        background: var(--surface-raised);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 5px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .settings-group {
+        margin: 0 0 12px;
+        padding: 14px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+
+      .settings-group h2 {
+        margin: 0 0 11px;
+        font-size: 14px;
+        font-weight: 650;
+      }
+
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 9px 0;
+        color: var(--text);
+        font-size: 13px;
+      }
+
+      .settings-row input[type="text"],
+      .settings-row input[type="url"],
+      .settings-row select {
+        width: min(100%, 300px);
+        min-height: 32px;
+        padding: 0 9px;
+        background: var(--field);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 5px;
+        font: inherit;
+        font-size: 12px;
+      }
+
+      .settings-row input[type="checkbox"] {
+        accent-color: var(--accent);
+      }
+
+      .settings-help {
+        margin: 6px 0 0;
+        color: var(--subtle);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .settings-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .settings-actions button {
+        min-height: 32px;
+        padding: 0 11px;
+        background: var(--surface-raised);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 5px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .settings-actions button[type="submit"] {
+        background: var(--accent);
+        color: #17110e;
+        border-color: var(--accent);
+        font-weight: 650;
+      }
+
+      .settings-actions button:disabled {
+        color: var(--disabled-text);
+        cursor: not-allowed;
+      }
+
+      @media (max-width: 620px) {
+        .sidebar {
+          flex-basis: 152px;
+        }
+
+        .bar {
+          gap: 4px;
+          padding: 6px;
+        }
+
+        .bar button {
+          min-height: 30px;
+          padding: 0 7px;
+          font-size: 12px;
+        }
+
+        #nav-form {
+          gap: 4px;
+        }
+
+        .brand-name {
+          margin-right: 1px;
+          font-size: 12px;
+        }
+
+        .bar input {
+          min-height: 30px;
+          padding: 0 7px;
+          font-size: 12px;
+        }
+
+        .status {
+          padding-right: 8px;
+          padding-left: 8px;
+        }
+
+        .page-frame {
+          padding: 5px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .sidebar {
+          flex-basis: 128px;
+        }
+
+        #bookmark-btn {
+          width: 30px;
+          overflow: hidden;
+          padding: 0;
+          font-size: 0;
+        }
+
+        #bookmark-btn::after {
+          content: "☆";
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <strong class="brand-name">DarkProxy</strong>
+      <button id="back-btn" class="icon-button" type="button" aria-label="Back" title="Back" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6 6m-6-6 6-6" /></svg>
+      </button>
+      <button id="fwd-btn" class="icon-button" type="button" aria-label="Forward" title="Forward" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" /></svg>
+      </button>
+      <button id="reload-btn" class="icon-button" type="button" aria-label="Reload" title="Reload" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M5 4v4h4M4 13a8 8 0 0 0 14.9 3M19 20v-4h-4" /></svg>
+      </button>
+      <button id="bookmark-btn" class="icon-button" type="button" aria-label="Bookmark page" title="Bookmark page" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h12v16.5l-6-4-6 4z" /></svg>
+      </button>
+      <form id="nav-form">
+        <input id="url-input" type="text" placeholder="Search or enter address" required />
+        <button type="submit">Go</button>
+      </form>
+      <div id="app-menu" class="app-menu">
+        <button id="menu-button" class="icon-button" type="button" aria-label="Open menu" title="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3" /></svg>
+        </button>
+        <div id="menu-panel" class="menu-panel" role="menu" hidden>
+          <button id="settings-btn" type="button" role="menuitem">Settings</button>
+        </div>
+      </div>
+    </div>
+    <div id="status" class="status">Starting Service Worker...</div>
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Tabs and bookmarks">
+        <div class="sidebar-heading">
+          <span>Tabs</span>
+          <button id="new-tab-btn" type="button" title="New tab" aria-label="New tab">+</button>
+        </div>
+        <div id="tab-list" class="tab-list" role="tablist" aria-label="Open tabs"></div>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-heading bookmarks-heading">
+          <span>Bookmarks</span>
+        </div>
+        <div id="bookmark-list" class="bookmark-list"></div>
+      </aside>
+      <main class="page-frame">
+        <section id="home-page" class="home-page" aria-label="New tab page">
+          <div class="home-content">
+            <h1>DarkProxy</h1>
+            <form id="home-search-form">
+              <input id="home-search-input" type="text" placeholder="Search or enter an address" aria-label="Search or enter an address" required />
+              <button type="submit">Search</button>
+            </form>
+            <div id="home-bookmarks" class="home-bookmarks" aria-label="Pinned bookmarks"></div>
+          </div>
+        </section>
+        <section id="settings-page" class="settings-page" aria-label="Settings" hidden>
+          <div class="settings-content">
+            <div class="settings-title">
+              <h1>Settings</h1>
+              <button id="close-settings" type="button">Done</button>
+            </div>
+            <form id="settings-form">
+              <section class="settings-group">
+                <h2>Appearance</h2>
+                <label class="settings-row" for="theme-select">
+                  <span>Theme</span>
+                  <select id="theme-select">
+                    <option value="pitch-black">Pitch Black</option>
+                    <option value="graphite">Graphite</option>
+                    <option value="warm">Warm Dark</option>
+                  </select>
+                </label>
+              </section>
+              <section class="settings-group">
+                <h2>Tab identity</h2>
+                <label class="settings-row" for="title-cloak-toggle">
+                  <span>Use a custom tab title</span>
+                  <input id="title-cloak-toggle" type="checkbox" />
+                </label>
+                <label class="settings-row" for="title-value">
+                  <span>Custom title</span>
+                  <input id="title-value" type="text" maxlength="80" placeholder="Enter a tab title" />
+                </label>
+                <label class="settings-row" for="favicon-cloak-toggle">
+                  <span>Use a custom favicon</span>
+                  <input id="favicon-cloak-toggle" type="checkbox" />
+                </label>
+                <label class="settings-row" for="favicon-value">
+                  <span>Favicon URL</span>
+                  <input id="favicon-value" type="url" placeholder="https://example.com/favicon.ico" />
+                </label>
+                <p class="settings-help">Custom title and favicon affect this DarkProxy tab.</p>
+              </section>
+              <section class="settings-group">
+                <h2>About:blank</h2>
+                <label class="settings-row" for="about-blank-toggle">
+                  <span>Enable about:blank cloaking</span>
+                  <input id="about-blank-toggle" type="checkbox" />
+                </label>
+                <p class="settings-help">Opens the current page in a blank tab. Your browser may block pop-ups.</p>
+                <div class="settings-actions">
+                  <button id="open-about-blank" type="button" disabled>Open current page in about:blank</button>
+                </div>
+              </section>
+              <div class="settings-actions">
+                <button type="submit">Save settings</button>
+              </div>
+            </form>
+          </div>
+        </section>
+        <iframe id="viewport" title="Page view" hidden sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </main>
+    </div>
+
+    <script src="/config.js"></script>
+    <script src="/baremux/index.js"></script>
+    <script src="/uv/uv.bundle.js"></script>
+    <script src="/uv.config.js"></script>
+    <script>
+      const backBtn = document.getElementById('back-btn');
+      const fwdBtn = document.getElementById('fwd-btn');
+      const reloadBtn = document.getElementById('reload-btn');
+      const bookmarkBtn = document.getElementById('bookmark-btn');
+      const settingsBtn = document.getElementById('settings-btn');
+      const menuButton = document.getElementById('menu-button');
+      const menuPanel = document.getElementById('menu-panel');
+      const appMenu = document.getElementById('app-menu');
+      const closeSettingsBtn = document.getElementById('close-settings');
+      const navForm = document.getElementById('nav-form');
+      const homeSearchForm = document.getElementById('home-search-form');
+      const homeSearchInput = document.getElementById('home-search-input');
+      const settingsForm = document.getElementById('settings-form');
+      const urlInput = document.getElementById('url-input');
+      const statusEl = document.getElementById('status');
+      const viewport = document.getElementById('viewport');
+      const homePage = document.getElementById('home-page');
+      const settingsPage = document.getElementById('settings-page');
+      const homeBookmarksEl = document.getElementById('home-bookmarks');
+      const tabListEl = document.getElementById('tab-list');
+      const bookmarkListEl = document.getElementById('bookmark-list');
+      const faviconLink = document.getElementById('app-favicon');
+      const defaultFavicon = faviconLink.href;
+      const themeSelect = document.getElementById('theme-select');
+      const titleCloakToggle = document.getElementById('title-cloak-toggle');
+      const titleValue = document.getElementById('title-value');
+      const faviconCloakToggle = document.getElementById('favicon-cloak-toggle');
+      const faviconValue = document.getElementById('favicon-value');
+      const aboutBlankToggle = document.getElementById('about-blank-toggle');
+      const openAboutBlankBtn = document.getElementById('open-about-blank');
+
+      let nextTabId = 2;
+      let tabs = [{ id: 1, title: 'New Tab', history: [], historyIndex: -1 }];
+      let activeTabId = 1;
+      let bookmarks = [];
+      let settings = {
+        theme: 'pitch-black',
+        cloakTitle: false,
+        title: '',
+        cloakFavicon: false,
+        favicon: '',
+        aboutBlank: false,
+      };
+      let bookmarkStorageError = '';
+      let settingsStorageError = '';
+      let ready = false;
+
+      function normalizeInput(raw) {
+        const trimmed = raw.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.includes('.') && !trimmed.includes(' ')) return `https://${trimmed}`;
+        return `https://duckduckgo.com/?q=${encodeURIComponent(trimmed)}`;
+      }
+
+      function toProxyUrl(targetUrl) {
+        return `${window.__uv$config.prefix}${window.__uv$config.encodeUrl(targetUrl)}`;
+      }
+
+      function currentTab() {
+        return tabs.find((tab) => tab.id === activeTabId);
+      }
+
+      function currentUrl(tab) {
+        return tab.historyIndex >= 0 ? tab.history[tab.historyIndex] : '';
+      }
+
+      function updateTabTitle(tab) {
+        const url = currentUrl(tab);
+        tab.title = url ? url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0] : 'New Tab';
+      }
+
+      function loadBookmarks() {
+        try {
+          const saved = localStorage.getItem('proxy-bookmarks');
+          if (!saved) return [];
+
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed)) throw new Error('Saved bookmarks are not a list.');
+
+          return parsed
+            .filter((item) => item && typeof item.title === 'string' &&
+              typeof item.url === 'string' && /^https?:\/\//i.test(item.url))
+            .map((item) => ({ title: item.title, url: item.url, pinned: item.pinned === true }));
+        } catch (error) {
+          bookmarkStorageError = `Bookmarks could not be loaded: ${error.message}`;
+          return [];
+        }
+      }
+
+      function saveBookmarks() {
+        try {
+          localStorage.setItem('proxy-bookmarks', JSON.stringify(bookmarks));
+          bookmarkStorageError = '';
+        } catch (error) {
+          bookmarkStorageError = `Bookmarks could not be saved: ${error.message}`;
+          statusEl.textContent = bookmarkStorageError;
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const saved = localStorage.getItem('darkproxy-settings');
+          if (!saved) return settings;
+
+          const parsed = JSON.parse(saved);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Saved settings are not an object.');
+          }
+
+          const supportedThemes = ['pitch-black', 'graphite', 'warm'];
+          return {
+            theme: supportedThemes.includes(parsed.theme) ? parsed.theme : 'pitch-black',
+            cloakTitle: parsed.cloakTitle === true,
+            title: typeof parsed.title === 'string' ? parsed.title : '',
+            cloakFavicon: parsed.cloakFavicon === true,
+            favicon: typeof parsed.favicon === 'string' ? parsed.favicon : '',
+            aboutBlank: parsed.aboutBlank === true,
+          };
+        } catch (error) {
+          settingsStorageError = `Settings could not be loaded: ${error.message}`;
+          return settings;
+        }
+      }
+
+      function applySettings() {
+        document.documentElement.dataset.theme = settings.theme;
+        document.title = settings.cloakTitle && settings.title.trim()
+          ? settings.title.trim()
+          : 'DarkProxy';
+        faviconLink.href = settings.cloakFavicon && settings.favicon
+          ? settings.favicon
+          : defaultFavicon;
+        updateAboutBlankButton();
+      }
+
+      function updateAboutBlankButton() {
+        openAboutBlankBtn.disabled = !settings.aboutBlank || currentTab().historyIndex < 0;
+      }
+
+      function showSettings() {
+        settingsPage.hidden = false;
+        homePage.hidden = true;
+        viewport.hidden = true;
+        themeSelect.value = settings.theme;
+        titleCloakToggle.checked = settings.cloakTitle;
+        titleValue.value = settings.title;
+        faviconCloakToggle.checked = settings.cloakFavicon;
+        faviconValue.value = settings.favicon;
+        aboutBlankToggle.checked = settings.aboutBlank;
+        updateAboutBlankButton();
+        statusEl.textContent = 'Settings';
+      }
+
+      function openCurrentPageInAboutBlank() {
+        const targetUrl = currentUrl(currentTab());
+        if (!settings.aboutBlank || !targetUrl) return;
+
+        const blankWindow = window.open('about:blank', '_blank');
+        if (!blankWindow) {
+          statusEl.textContent = 'The browser blocked the about:blank tab. Allow pop-ups and try again.';
+          return;
+        }
+
+        blankWindow.document.title = document.title;
+        blankWindow.document.documentElement.style.background = '#000';
+        blankWindow.document.body.style.cssText = 'margin:0;background:#000;';
+
+        const blankFavicon = blankWindow.document.createElement('link');
+        blankFavicon.rel = 'icon';
+        blankFavicon.href = faviconLink.href;
+        blankWindow.document.head.append(blankFavicon);
+
+        const frame = blankWindow.document.createElement('iframe');
+        frame.src = new URL(toProxyUrl(targetUrl), location.href).href;
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+        frame.title = 'Page view';
+        frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;';
+        blankWindow.document.body.append(frame);
+      }
+
+      function updateNavButtons() {
+        const tab = currentTab();
+        backBtn.disabled = tab.historyIndex <= 0;
+        fwdBtn.disabled = tab.historyIndex >= tab.history.length - 1;
+        reloadBtn.disabled = tab.historyIndex < 0;
+        bookmarkBtn.disabled = tab.historyIndex < 0;
+        const isBookmarked = bookmarks.some((bookmark) => bookmark.url === currentUrl(tab));
+        bookmarkBtn.classList.toggle('saved', isBookmarked);
+        bookmarkBtn.setAttribute('aria-pressed', String(isBookmarked));
+        bookmarkBtn.setAttribute('aria-label', isBookmarked ? 'Remove bookmark' : 'Bookmark page');
+        bookmarkBtn.title = isBookmarked ? 'Remove bookmark' : 'Bookmark page';
+        updateAboutBlankButton();
+      }
+
+      function renderTabs() {
+        tabListEl.replaceChildren();
+
+        for (const tab of tabs) {
+          const item = document.createElement('div');
+          item.className = `tab-item${tab.id === activeTabId ? ' active' : ''}`;
+
+          const select = document.createElement('button');
+          select.className = 'tab-select';
+          select.type = 'button';
+          select.role = 'tab';
+          select.textContent = tab.title;
+          select.title = tab.title;
+          select.setAttribute('aria-selected', String(tab.id === activeTabId));
+          select.addEventListener('click', () => activateTab(tab.id));
+
+          const close = document.createElement('button');
+          close.className = 'tab-close';
+          close.type = 'button';
+          close.textContent = '×';
+          close.title = `Close ${tab.title}`;
+          close.setAttribute('aria-label', `Close ${tab.title}`);
+          close.addEventListener('click', () => closeTab(tab.id));
+
+          item.append(select, close);
+          tabListEl.append(item);
+        }
+      }
+
+      function renderBookmarks() {
+        bookmarkListEl.replaceChildren();
+        const ordered = [...bookmarks].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+        renderHomeBookmarks();
+
+        if (ordered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'bookmark-empty';
+          empty.textContent = 'Use Bookmark to save a page.';
+          bookmarkListEl.append(empty);
+          return;
+        }
+
+        for (const bookmark of ordered) {
+          const item = document.createElement('div');
+          item.className = `bookmark-item${bookmark.pinned ? ' pinned' : ''}`;
+
+          const open = document.createElement('button');
+          open.className = 'bookmark-open';
+          open.type = 'button';
+          open.textContent = bookmark.title;
+          open.title = bookmark.url;
+          open.addEventListener('click', () => navigateTo(bookmark.url));
+
+          const pin = document.createElement('button');
+          pin.className = 'bookmark-pin';
+          pin.type = 'button';
+          pin.textContent = bookmark.pinned ? '●' : '○';
+          pin.title = bookmark.pinned ? 'Unpin bookmark' : 'Pin bookmark';
+          pin.setAttribute('aria-label', pin.title);
+          pin.addEventListener('click', () => {
+            bookmark.pinned = !bookmark.pinned;
+            saveBookmarks();
+            renderBookmarks();
+          });
+
+          item.append(open, pin);
+          bookmarkListEl.append(item);
+        }
+      }
+
+      function renderHomeBookmarks() {
+        homeBookmarksEl.replaceChildren();
+        for (const bookmark of bookmarks.filter((item) => item.pinned)) {
+          const button = document.createElement('button');
+          button.className = 'home-bookmark';
+          button.type = 'button';
+          button.textContent = bookmark.title;
+          button.title = bookmark.url;
+          button.addEventListener('click', () => navigateTo(bookmark.url));
+          homeBookmarksEl.append(button);
+        }
+      }
+
+      function activateTab(tabId) {
+        activeTabId = tabId;
+        const tab = currentTab();
+        const url = currentUrl(tab);
+        urlInput.value = url;
+        viewport.src = url ? toProxyUrl(url) : 'about:blank';
+        homePage.hidden = Boolean(url);
+        viewport.hidden = !url;
+        settingsPage.hidden = true;
+        renderTabs();
+        updateNavButtons();
+        if (ready) {
+          statusEl.textContent = url
+            ? `Ready • ${url}`
+            : `Ready • Wisp: ${window.PROXY_CONFIG.wispUrl}`;
+        }
+      }
+
+      function syncAddressFromFrame() {
+        if (viewport.hidden || settingsPage.hidden === false) return;
+
+        try {
+          const frameUrl = new URL(viewport.contentWindow.location.href);
+          const prefix = window.__uv$config.prefix;
+          if (frameUrl.origin !== location.origin || !frameUrl.pathname.startsWith(prefix)) return;
+
+          const decodedUrl = window.__uv$config.decodeUrl(frameUrl.pathname.slice(prefix.length));
+          if (!/^https?:\/\//i.test(decodedUrl)) return;
+
+          const tab = currentTab();
+          const normalizedUrl = new URL(decodedUrl).href;
+          const activeUrl = currentUrl(tab);
+          if (activeUrl && new URL(activeUrl).href === normalizedUrl) {
+            tab.history[tab.historyIndex] = normalizedUrl;
+            urlInput.value = normalizedUrl;
+            updateTabTitle(tab);
+            renderTabs();
+            statusEl.textContent = `Ready • ${normalizedUrl}`;
+            return;
+          }
+
+          tab.history.splice(tab.historyIndex + 1);
+          tab.history.push(normalizedUrl);
+          tab.historyIndex = tab.history.length - 1;
+          urlInput.value = normalizedUrl;
+          updateTabTitle(tab);
+          updateNavButtons();
+          renderTabs();
+          statusEl.textContent = `Ready • ${normalizedUrl}`;
+        } catch (error) {
+          console.error('Unable to sync the address field with the proxied page.', error);
+          statusEl.textContent = `Address sync error: ${error.message}`;
+        }
+      }
+
+      function createTab() {
+        const tab = { id: nextTabId++, title: 'New Tab', history: [], historyIndex: -1 };
+        tabs.push(tab);
+        activateTab(tab.id);
+      }
+
+      function closeTab(tabId) {
+        if (tabs.length === 1) {
+          tabs[0] = { id: nextTabId++, title: 'New Tab', history: [], historyIndex: -1 };
+          activateTab(tabs[0].id);
+          return;
+        }
+
+        const closedIndex = tabs.findIndex((tab) => tab.id === tabId);
+        tabs = tabs.filter((tab) => tab.id !== tabId);
+        if (activeTabId === tabId) {
+          activeTabId = tabs[Math.min(closedIndex, tabs.length - 1)].id;
+          activateTab(activeTabId);
+        } else {
+          renderTabs();
+        }
+      }
+
+      function navigateTo(rawInput, pushToHistory = true) {
+        if (!ready) return;
+        const targetUrl = normalizeInput(rawInput);
+        const tab = currentTab();
+        if (pushToHistory) {
+          tab.history.splice(tab.historyIndex + 1);
+          tab.history.push(targetUrl);
+          tab.historyIndex = tab.history.length - 1;
+        }
+        updateTabTitle(tab);
+        urlInput.value = targetUrl;
+        updateNavButtons();
+        renderTabs();
+        settingsPage.hidden = true;
+        homePage.hidden = true;
+        viewport.hidden = false;
+        statusEl.textContent = `Loading ${targetUrl} via ${window.PROXY_CONFIG.wispUrl}`;
+        viewport.src = toProxyUrl(targetUrl);
+      }
+
+      backBtn.addEventListener('click', () => {
+        const tab = currentTab();
+        if (tab.historyIndex > 0) {
+          tab.historyIndex -= 1;
+          navigateTo(currentUrl(tab), false);
+        }
+      });
+
+      fwdBtn.addEventListener('click', () => {
+        const tab = currentTab();
+        if (tab.historyIndex < tab.history.length - 1) {
+          tab.historyIndex += 1;
+          navigateTo(currentUrl(tab), false);
+        }
+      });
+
+      reloadBtn.addEventListener('click', () => {
+        const tab = currentTab();
+        if (tab.historyIndex >= 0) {
+          navigateTo(currentUrl(tab), false);
+        }
+      });
+
+      navForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        navigateTo(urlInput.value, true);
+      });
+
+      function closeAppMenu() {
+        menuPanel.hidden = true;
+        menuButton.setAttribute('aria-expanded', 'false');
+      }
+
+      menuButton.addEventListener('click', () => {
+        const expanded = menuButton.getAttribute('aria-expanded') === 'true';
+        menuPanel.hidden = expanded;
+        menuButton.setAttribute('aria-expanded', String(!expanded));
+      });
+
+      document.addEventListener('pointerdown', (event) => {
+        if (!appMenu.contains(event.target)) closeAppMenu();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !menuPanel.hidden) {
+          closeAppMenu();
+          menuButton.focus();
+        }
+      });
+
+      settingsBtn.addEventListener('click', () => {
+        closeAppMenu();
+        showSettings();
+      });
+      closeSettingsBtn.addEventListener('click', () => activateTab(activeTabId));
+
+      settingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const nextSettings = {
+          theme: themeSelect.value,
+          cloakTitle: titleCloakToggle.checked,
+          title: titleValue.value.trim(),
+          cloakFavicon: faviconCloakToggle.checked,
+          favicon: faviconValue.value.trim(),
+          aboutBlank: aboutBlankToggle.checked,
+        };
+
+        if (nextSettings.cloakFavicon && nextSettings.favicon) {
+          let faviconUrl;
+          try {
+            faviconUrl = new URL(nextSettings.favicon);
+          } catch {
+            statusEl.textContent = 'Enter a valid favicon URL.';
+            return;
+          }
+          if (!['http:', 'https:'].includes(faviconUrl.protocol)) {
+            statusEl.textContent = 'Favicon URLs must use HTTP or HTTPS.';
+            return;
+          }
+        }
+
+        settings = nextSettings;
+        applySettings();
+        try {
+          localStorage.setItem('darkproxy-settings', JSON.stringify(settings));
+          settingsStorageError = '';
+          statusEl.textContent = 'Settings saved.';
+        } catch (error) {
+          settingsStorageError = `Settings could not be saved: ${error.message}`;
+          statusEl.textContent = settingsStorageError;
+        }
+      });
+
+      aboutBlankToggle.addEventListener('change', () => {
+        openAboutBlankBtn.disabled = true;
+      });
+
+      openAboutBlankBtn.addEventListener('click', openCurrentPageInAboutBlank);
+
+      viewport.addEventListener('load', syncAddressFromFrame);
+
+      homeSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        navigateTo(homeSearchInput.value, true);
+      });
+
+      document.getElementById('new-tab-btn').addEventListener('click', createTab);
+
+      bookmarkBtn.addEventListener('click', () => {
+        const url = currentUrl(currentTab());
+        if (!url) return;
+
+        const existingIndex = bookmarks.findIndex((bookmark) => bookmark.url === url);
+        if (existingIndex >= 0) {
+          bookmarks.splice(existingIndex, 1);
+        } else {
+          bookmarks.push({
+            title: currentTab().title,
+            url,
+            pinned: true,
+          });
+        }
+        saveBookmarks();
+        renderBookmarks();
+        updateNavButtons();
+      });
+
+      bookmarks = loadBookmarks();
+      settings = loadSettings();
+      applySettings();
+      renderTabs();
+      renderBookmarks();
+      updateNavButtons();
+
+      (async () => {
+        if (!('serviceWorker' in navigator)) {
+          statusEl.textContent = 'Service Workers are not supported in this browser.';
+          return;
+        }
+        await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        await navigator.serviceWorker.ready;
+
+        const connection = new BareMux.BareMuxConnection('/baremux/worker.js');
+        await connection.setTransport('/epoxy-adapter.mjs', [{ wisp: window.PROXY_CONFIG.wispUrl }]);
+
+        ready = true;
+        const url = currentUrl(currentTab());
+        statusEl.textContent = settingsStorageError || bookmarkStorageError || (url
+          ? `Ready • ${url}`
+          : `Ready • Wisp: ${window.PROXY_CONFIG.wispUrl}`);
+      })().catch((err) => {
+        statusEl.textContent = `Error: ${err.message}`;
+      });
+    </script>
+  </body>
+</html>
