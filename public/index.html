@@ -638,6 +638,128 @@
         cursor: not-allowed;
       }
 
+      .games-content {
+        width: min(100% - 32px, 900px);
+      }
+
+      .games-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 12px;
+      }
+
+      .games-content[hidden],
+      .game-player[hidden] {
+        display: none;
+      }
+
+      .game-player {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 300px;
+        padding: 12px;
+        background: var(--page);
+      }
+
+      .game-player:fullscreen {
+        width: 100%;
+        height: 100%;
+      }
+
+      .game-player-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 10px;
+      }
+
+      .game-player-toolbar h2 {
+        flex: 1;
+        min-width: 100px;
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-size: 15px;
+      }
+
+      .game-player-toolbar a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 11px;
+        background: var(--surface-raised);
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        border-radius: 5px;
+        font-size: 12px;
+        text-decoration: none;
+      }
+
+      .game-player-status {
+        margin: 0 0 6px;
+      }
+
+      .game-player-status:empty {
+        display: none;
+      }
+
+      .game-card {
+        min-width: 0;
+        margin: 0;
+      }
+
+      .game-thumbnail {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: var(--surface-raised);
+        border-radius: 4px;
+      }
+
+      .game-card h2 {
+        margin: 10px 0 0;
+        overflow-wrap: anywhere;
+      }
+
+      .game-card .settings-row {
+        display: block;
+      }
+
+      .game-card .settings-row input {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+      }
+
+      .game-card input[type="file"] {
+        color: var(--muted);
+        font: inherit;
+        font-size: 11px;
+      }
+
+      .settings-actions .game-play {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 11px;
+        background: var(--accent);
+        color: #17110e;
+        border: 1px solid var(--accent);
+        border-radius: 5px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      .settings-actions .game-play:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+      }
+
       @media (max-width: 620px) {
         .sidebar {
           flex-basis: 152px;
@@ -738,6 +860,11 @@
         <div class="sidebar-heading bookmarks-heading">
           <span>Bookmarks</span>
         </div>
+        <div class="bookmark-list">
+          <div class="bookmark-item pinned">
+            <button id="games-btn" class="bookmark-open" type="button">Games</button>
+          </div>
+        </div>
         <div id="bookmark-list" class="bookmark-list"></div>
       </aside>
       <main class="page-frame">
@@ -749,6 +876,26 @@
               <button type="submit">Search</button>
             </form>
             <div id="home-bookmarks" class="home-bookmarks" aria-label="Pinned bookmarks"></div>
+          </div>
+        </section>
+        <section id="games-page" class="settings-page" aria-label="Games" hidden>
+          <div id="games-library" class="settings-content games-content">
+            <div class="settings-title">
+              <h1>Games</h1>
+              <button id="close-games" type="button">Done</button>
+            </div>
+            <p id="games-status" class="settings-help" role="status"></p>
+            <div id="games-grid" class="games-grid"></div>
+          </div>
+          <div id="game-player" class="game-player" hidden>
+            <div class="settings-actions game-player-toolbar">
+              <button id="game-back" type="button">Back to games</button>
+              <h2 id="game-title"></h2>
+              <button id="game-fullscreen" type="button">Fullscreen</button>
+              <a id="game-new-tab" target="_blank" rel="noopener noreferrer">New tab</a>
+            </div>
+            <p id="game-player-status" class="settings-help game-player-status" role="status"></p>
+            <iframe id="game-frame" title="Game" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock" allow="fullscreen; gamepad"></iframe>
           </div>
         </section>
         <section id="settings-page" class="settings-page" aria-label="Settings" hidden>
@@ -810,16 +957,15 @@
       </main>
     </div>
 
-    <script src="/config.js"></script>
-    <script src="/baremux/index.js"></script>
-    <script src="/uv/uv.bundle.js"></script>
-    <script src="/uv.config.js"></script>
+    <script src="./config.js"></script>
+    <script src="./games.js"></script>
     <script>
       const backBtn = document.getElementById('back-btn');
       const fwdBtn = document.getElementById('fwd-btn');
       const reloadBtn = document.getElementById('reload-btn');
       const bookmarkBtn = document.getElementById('bookmark-btn');
       const settingsBtn = document.getElementById('settings-btn');
+      const gamesBtn = document.getElementById('games-btn');
       const menuButton = document.getElementById('menu-button');
       const menuPanel = document.getElementById('menu-panel');
       const appMenu = document.getElementById('app-menu');
@@ -833,6 +979,7 @@
       const viewport = document.getElementById('viewport');
       const homePage = document.getElementById('home-page');
       const settingsPage = document.getElementById('settings-page');
+      const gamesPage = document.getElementById('games-page');
       const homeBookmarksEl = document.getElementById('home-bookmarks');
       const tabListEl = document.getElementById('tab-list');
       const bookmarkListEl = document.getElementById('bookmark-list');
@@ -861,6 +1008,8 @@
       let bookmarkStorageError = '';
       let settingsStorageError = '';
       let ready = false;
+      let scramjetController = null;
+      const appBase = new URL('./', document.baseURI).pathname;
 
       function normalizeInput(raw) {
         const trimmed = raw.trim();
@@ -870,8 +1019,14 @@
       }
 
       function toProxyUrl(targetUrl) {
-        return `${window.__uv$config.prefix}${window.__uv$config.encodeUrl(targetUrl)}`;
+        if (!scramjetController) throw new Error('Scramjet is not ready.');
+        return scramjetController.encodeUrl(targetUrl);
       }
+
+      const games = createGames({
+        toProxyUrl,
+        isReady: () => ready,
+      });
 
       function currentTab() {
         return tabs.find((tab) => tab.id === activeTabId);
@@ -956,6 +1111,7 @@
 
       function showSettings() {
         settingsPage.hidden = false;
+        gamesPage.hidden = true;
         homePage.hidden = true;
         viewport.hidden = true;
         themeSelect.value = settings.theme;
@@ -1101,6 +1257,7 @@
         homePage.hidden = Boolean(url);
         viewport.hidden = !url;
         settingsPage.hidden = true;
+        gamesPage.hidden = true;
         renderTabs();
         updateNavButtons();
         if (ready) {
@@ -1115,10 +1272,11 @@
 
         try {
           const frameUrl = new URL(viewport.contentWindow.location.href);
-          const prefix = window.__uv$config.prefix;
-          if (frameUrl.origin !== location.origin || !frameUrl.pathname.startsWith(prefix)) return;
+          if (frameUrl.origin !== location.origin) return;
 
-          const decodedUrl = window.__uv$config.decodeUrl(frameUrl.pathname.slice(prefix.length));
+          const decodedUrl = typeof scramjetController?.decodeUrl === 'function'
+            ? scramjetController.decodeUrl(frameUrl.href)
+            : null;
           if (!/^https?:\/\//i.test(decodedUrl)) return;
 
           const tab = currentTab();
@@ -1184,6 +1342,7 @@
         updateNavButtons();
         renderTabs();
         settingsPage.hidden = true;
+        gamesPage.hidden = true;
         homePage.hidden = true;
         viewport.hidden = false;
         statusEl.textContent = `Loading ${targetUrl} via ${window.PROXY_CONFIG.wispUrl}`;
@@ -1244,7 +1403,17 @@
         closeAppMenu();
         showSettings();
       });
+      gamesBtn.addEventListener('click', () => {
+        closeAppMenu();
+        settingsPage.hidden = true;
+        homePage.hidden = true;
+        viewport.hidden = true;
+        gamesPage.hidden = false;
+        statusEl.textContent = 'Games';
+        games.load();
+      });
       closeSettingsBtn.addEventListener('click', () => activateTab(activeTabId));
+      document.getElementById('close-games').addEventListener('click', () => activateTab(activeTabId));
 
       settingsForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1330,15 +1499,41 @@
           statusEl.textContent = 'Service Workers are not supported in this browser.';
           return;
         }
-        await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+
+        await import(`${appBase}scramjet-static/scramjet-engine/scramjet.js`);
+        const { ScramjetController } = $scramjetLoadController();
+        scramjetController = new ScramjetController({
+          prefix: `${appBase}scramjet/`,
+          files: {
+            wasm: `${appBase}scramjet-static/scramjet-engine/scramjet.wasm`,
+            all: `${appBase}scramjet-static/scramjet-engine/scramjet-all.js`,
+            sync: `${appBase}scramjet-static/scramjet-engine/scramjet-sync.js`,
+          },
+        });
+        await scramjetController.init();
+
+        await navigator.serviceWorker.register(`${appBase}sw.js`, { scope: appBase });
         await navigator.serviceWorker.ready;
 
-        const connection = new BareMux.BareMuxConnection('/baremux/worker.js');
-        await connection.setTransport('/epoxy-adapter.mjs', [{ wisp: window.PROXY_CONFIG.wispUrl }]);
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = `${appBase}scramjet-static/bare-mux/bare-mux.js`;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Could not load BareMux.'));
+          document.head.appendChild(script);
+        });
+
+        const connection = new _0zzl94._ak44v7(`${appBase}scramjet-static/bare-mux/bare-mux-worker.js`);
+        await connection.setTransport(`${appBase}scramjet-static/transport/epoxy.mjs`, [
+          { wisp: window.PROXY_CONFIG.wispUrl },
+        ]);
 
         ready = true;
+        games.refresh();
         const url = currentUrl(currentTab());
-        statusEl.textContent = settingsStorageError || bookmarkStorageError || (url
+        statusEl.textContent = settingsStorageError || bookmarkStorageError || (!gamesPage.hidden
+          ? 'Games'
+          : !settingsPage.hidden ? 'Settings' : url
           ? `Ready • ${url}`
           : `Ready • Wisp: ${window.PROXY_CONFIG.wispUrl}`);
       })().catch((err) => {

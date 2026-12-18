@@ -1,0 +1,38 @@
+[
+    {
+    "id": "twenty-fourty-eight",
+    "name": "2048",
+    "url": "https://lite.3kh0.net/projects/2048/",
+    "thumbnail": "https://example.com/thumbnail.png"
+  },
+  {
+    "id": "deathrun3d",
+    "name": "Deathrun 3D",
+    "url": "https://1kh0.github.io/projects/death-run-3d/index.html",
+    "thumbnail": "https://1kh0.github.io/projects/death-run-3d/img/death.png"
+  },
+  {
+    "id": "slope",
+    "name": "Slope",
+    "url": "https://1kh0.github.io/projects/slope/index.html",
+    "thumbnail": "https://1kh0.github.io/projects/slope/slope4.jpeg"
+  },
+  {
+    "id": "flappy-bird",
+    "name": "Flappy Bird",
+    "url": "https://1kh0.github.io/projects/flappy-bird/index.html",
+    "thumbnail": "https://1kh0.github.io/projects/flappy-bird/assets/thumb.png"
+  },
+  {
+    "id": "amaze",
+    "name": "Amaze",
+    "url": "https://gn-math.dev/s/EE0_FEFXflkgVgdiHT0MUT4GRx40BDFYHjgfOgwXKAtfQjcEN1ISORMnFlw4Fx0FJRs-GB0tEzpXC31JVAQpRHxfBCEW/?__gn_view=1",
+    "thumbnail": "https://gn-math.dev/s/EE0_FEFXflkgVgdiHT0MUT4GRx40BDFYHjgfOgwXKAtfQjcEN1ISORMnFlw4Fx0OPgA3RQNjFzURV2RWBEMhGDU.png"
+  },
+   {
+    "id": "64-in-1-nes",
+    "name": "64 in 1 NES",
+    "url": "https://gn-math.dev/s/EE0_FEFXflkgVgdiHT0MUT4GRx40BDFYHjgfOgwXKAtfQjcEN1ISORMnFlw4Fx0FJRs-GB0tEzpXDnhWHws4DmAZGDgXOA/?__gn_view=1",
+    "thumbnail": "https://gn-math.dev/s/EE0_FEFXflkgVgdiHT0MUT4GRx40BDFYHjgfOgwXKAtfQjcEN1ISORMnFlw4Fx0OPgA3RQNjFzURV2RTAV9_BjxQ.png"
+  }
+]

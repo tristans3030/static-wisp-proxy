@@ -1,16 +1,17 @@
-importScripts('/uv/uv.bundle.js');
-importScripts('/uv.config.js');
-importScripts('/uv/uv.sw.js');
+importScripts('./scramjet-static/scramjet-engine/scramjet-all.js');
 
-const uv = new UVServiceWorker();
+const { ScramjetServiceWorker } = $scramjetLoadWorker();
+const scramjet = new ScramjetServiceWorker();
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    (async () => {
-      if (event.request.url.startsWith(location.origin + self.__uv$config.prefix)) {
-        return await uv.fetch(event);
-      }
-      return await fetch(event.request);
-    })()
-  );
+  if (new URL(event.request.url).origin !== self.location.origin) return;
+
+  event.respondWith((async () => {
+    await scramjet.loadConfig();
+    if (!scramjet.route(event)) return fetch(event.request);
+    return scramjet.fetch(event);
+  })());
 });
